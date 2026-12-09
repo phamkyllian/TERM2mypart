@@ -1,0 +1,8 @@
+L'origine des données. La documentation indique qu'elles viennent du projet SAPA, une collecte web réalisée au printemps 2010. L'échantillon compte 2 800 personnes, tirées d'une base plus grande. Les 25 items viennent de l'IPIP de Goldberg (1999).
+
+version package : 
+packageVersion("psych")
+[1] ‘2.6.9’
+
+packageVersion("psychTools")
+[1] ‘2.6.4’
