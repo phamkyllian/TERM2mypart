@@ -104,7 +104,7 @@ def clip_profile(profile):
             value = 1
         elif value > 6:
             value = 6
-        clipped.append(round(value, 2))
+        clipped.append(round(value, 1))
     return clipped
 
 
@@ -131,6 +131,22 @@ def generate_multivariate(reference, n_agents, seed):
 
     return pd.DataFrame(profiles, columns=DIMENSIONS)
 
+def generate_bootstrap(scores, n_agents, seed):
+    DIMENSIONS = ["A", "C", "E", "N", "O"]
+    rng = np.random.default_rng(seed)
+    profiles = []
+    source_ids = []
+
+    for k in range(n_agents):
+        position = rng.integers(0, len(scores))       
+        profiles.append(scores.iloc[position].values) 
+        source_ids.append(scores.index[position])     
+
+    agents = pd.DataFrame(profiles, columns=DIMENSIONS)
+    agents["source_id"] = source_ids
+    return agents
+
+
 def main ():
     data, questions = install_data()
     # info_data(data,questions)
@@ -138,7 +154,8 @@ def main ():
     data = reversed_data(data)
     data_scores = score(data)
     reference = compute_reference(data_scores)
-    item_agents = generate_multivariate(reference,500,42)
+    # item_agents = generate_multivariate(reference,500,42)
+    item_agents = generate_bootstrap(data_scores,500,42)
     print(item_agents)
 
 main()
