@@ -35,8 +35,30 @@ def filtered_data(data):
     print(filtered.shape)
     return filtred
     
-def score():
-    pass
+def reverded_data(data):
+    reversed_items = ["A1","C4","C5","E1","E2","O2","O5"]
+    for index, row in data.iterrows():
+        for item in reversed_items:
+            value = row[item]
+            if not pd.isna(value):
+                data.at[index,item] = 7-value
+    return data
+
+def score(data):
+    dimensions = ["A", "C", "E", "N", "O"]
+    scores = pd.DataFrame(index=data.index, columns=dimensions, dtype=float)
+    for index, row in data.iterrows():
+        for dim in dimensions:
+            total = 0
+            nb_answers = 0
+            for i in range(1, 6):
+                value = row[dim + str(i)]
+                if not pd.isna(value):
+                    total += value
+                    nb_answers += 1
+            scores.at[index, dim] = total / nb_answers
+    return scores
+    
 
 
 def main ():
