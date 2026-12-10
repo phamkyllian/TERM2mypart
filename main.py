@@ -1,5 +1,6 @@
 import pandas as pd
 import math
+import numpy as np
 
 def install_data():
     data = pd.read_csv("bfi_officiel.csv", index_col=0)
@@ -62,7 +63,7 @@ def score(data):
     
 def compute_reference(scores):
     dimensions = ["A", "C", "E", "N", "O"]
-    n = len(scores)                            # number of participants
+    n = len(scores)
     means = {}
     stds = {}
 
@@ -76,7 +77,7 @@ def compute_reference(scores):
         squares = 0
         for value in scores[dimension]:
             squares += (value - means[dimension]) ** 2
-        stds[dimension] = math.sqrt(squares / (n - 1))   # sample standard deviation
+        stds[dimension] = math.sqrt(squares / (n - 1))
 
     # 2. table: one row per dimension, columns mean, std, then the correlations
     reference = pd.DataFrame(index=dimensions, columns=["mean", "std"] + dimensions, dtype=float)
@@ -90,10 +91,45 @@ def compute_reference(scores):
             cov = 0
             for index, row in scores.iterrows():
                 cov += (row[dimension1] - means[dimension1]) * (row[dimension2] - means[dimension2])
-            cov = cov / (n - 1)                                        # covariance
-            reference.at[dimension1, dimension2] = cov / (stds[dimension1] * stds[dimension2]) # correlation
+            cov = cov / (n - 1)
+            reference.at[dimension1, dimension2] = cov / (stds[dimension1] * stds[dimension2])
 
     return reference
+
+def clip_profile(profile):
+    # bring each score back into [1, 6]
+    clipped = []
+    for value in profile:
+        if value < 1:
+            value = 1
+        elif value > 6:
+            value = 6
+        clipped.append(round(value, 2))
+    return clipped
+
+
+def generate_multivariate(reference, n_agents, seed):
+    DIMENSIONS = ["A", "C", "E", "N", "O"]
+    rng = np.random.default_rng(seed)
+
+    # 1. read the human reference
+    means = reference["mean"].values
+    stds = reference["std"].values
+    corr = reference[DIMENSIONS].values
+
+    # 2. build the covariance matrix: cov(i, j) = corr(i, j) * std(i) * std(j)
+    cov = np.zeros((5, 5))
+    for i in range(5):
+        for j in range(5):
+            cov[i, j] = corr[i, j] * stds[i] * stds[j]
+
+    # 3. draw the agents one by one
+    profiles = []
+    for k in range(n_agents):
+        profile = rng.multivariate_normal(means, cov)
+        profiles.append(clip_profile(profile))          
+
+    return pd.DataFrame(profiles, columns=DIMENSIONS)
 
 def main ():
     data, questions = install_data()
@@ -102,6 +138,7 @@ def main ():
     data = reversed_data(data)
     data_scores = score(data)
     reference = compute_reference(data_scores)
-    print(reference)
+    item_agents = generate_multivariate(reference,500,42)
+    print(item_agents)
 
 main()
