@@ -146,6 +146,20 @@ def generate_bootstrap(scores, n_agents, seed):
     agents["source_id"] = source_ids
     return agents
 
+def generate_independent(reference, n_agents, seed):
+    DIMENSIONS = ["A", "C", "E", "N", "O"]
+    rng = np.random.default_rng(seed)
+    profiles = []
+
+    for k in range(n_agents):
+        profile = []
+        for dim in DIMENSIONS:  
+            mean = reference.at[dim, "mean"]
+            std = reference.at[dim, "std"]
+            profile.append(rng.normal(mean, std))
+        profiles.append(clip_profile(profile))
+
+    return pd.DataFrame(profiles, columns=DIMENSIONS)
 
 def main ():
     data, questions = install_data()
@@ -155,7 +169,8 @@ def main ():
     data_scores = score(data)
     reference = compute_reference(data_scores)
     # item_agents = generate_multivariate(reference,500,42)
-    item_agents = generate_bootstrap(data_scores,500,42)
+    # item_agents = generate_bootstrap(data_scores,500,42)
+    item_agents = generate_independent(reference,500,42)
     print(item_agents)
 
 main()
